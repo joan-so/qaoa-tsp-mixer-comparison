@@ -6,6 +6,7 @@ env/
 .qiskit_deps/
 .pip_tmp/
 explicacio/
+pasos_projecte/
 # Fitxers temporals de generacio i revisio
 /tmp/
 
