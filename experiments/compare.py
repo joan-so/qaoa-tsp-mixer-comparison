@@ -11,6 +11,11 @@ from math import isclose, pi
 from pathlib import Path
 from random import Random
 
+if __package__:
+    from .conditional_probability import p_opt_given_valid, percentage
+else:
+    from conditional_probability import p_opt_given_valid, percentage
+
 # Permet executar aquesta copia tant a l'arrel com a experiments/.
 _src = Path(__file__).resolve().parent.parent / "src"
 if _src.is_dir():
@@ -28,12 +33,14 @@ def metrics(state, energies, valid, optimal, optimum):
     probabilities = [abs(a)**2 for a in state]
     assert isclose(sum(probabilities), 1, abs_tol=1e-10)
     p_valid = sum(probabilities[i] for i in valid)
+    p_opt = sum(probabilities[i] for i in optimal)
     conditional = (sum(probabilities[i] * energies[i] for i in valid) / p_valid
                    if p_valid > 1e-14 else None)
     return {
         "energy": sum(p * e for p, e in zip(probabilities, energies)),
         "p_valid": p_valid,
-        "p_opt": sum(probabilities[i] for i in optimal),
+        "p_opt": p_opt,
+        "p_opt_given_valid": p_opt_given_valid(p_opt, p_valid),
         "valid_cost": conditional,
         "valid_relative_gap": conditional / optimum - 1 if conditional is not None else None,
     }
@@ -101,21 +108,23 @@ def readable_summary(report):
         rows = [r for r in report["results"] if r["seed"] == seed]
         lines += [f"## Instancia {seed}", "",
                   f"Longitud optima exacta: **{rows[0]['optimum']:.6f}**", "",
-                  "| Mesclador | Capes | Rutes valides | Rutes optimes | Cost de rutes valides | Energia | Avaluacions | Cerques convergides |",
-                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "| Mesclador | Capes | Rutes valides | Rutes optimes | P(opt\\|valid) | Cost de rutes valides | Energia | Avaluacions | Cerques convergides |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for r in rows:
             m = r["best"]
             cost = f"{m['valid_cost']:.6f}" if m["valid_cost"] is not None else "No disponible"
             lines.append(f"| {r['mixer']} | {r['layers']} | {m['p_valid']:.2%} | "
-                         f"{m['p_opt']:.2%} | {cost} | {m['energy']:.6f} | "
+                         f"{m['p_opt']:.2%} | {percentage(m['p_opt_given_valid'])} | {cost} | {m['energy']:.6f} | "
                          f"{r['evaluations']} | {r['converged_runs']}/{len(r['runs'])} |")
         lines += ["", "**Abans de QAOA:**", ""]
         for name in dict.fromkeys(r["mixer"] for r in rows):
             m = next(r["initial"] for r in rows if r["mixer"] == name)
-            lines.append(f"- {name}: rutes valides {m['p_valid']:.2%}; rutes optimes {m['p_opt']:.2%}.")
+            lines.append(f"- {name}: rutes valides {m['p_valid']:.2%}; rutes optimes {m['p_opt']:.2%}; "
+                         f"P(opt\\|valid) {percentage(m['p_opt_given_valid'])}.")
         lines.append("")
     lines += ["## Com llegir els resultats", "",
               "- Rutes valides i optimes: probabilitats per mesura; com mes altes, millor.",
+              "- P(opt\\|valid) indica quina proporció de les rutes vàlides són òptimes. Si P(valid) és zero, es mostra N/D.",
               "- Cost de rutes valides: longitud mitjana si el resultat es valid; com mes a prop de l'optim, millor.",
               "- Energia: objectiu que minimitza COBYLA; inclou penalitzacions per rutes invalides.",
               "- Avaluacions: proves d'angles realment consumides, sumant totes les cerques.",

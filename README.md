@@ -10,6 +10,7 @@ Les instàncies principals tenen quatre ciutats amb distàncies euclidianes. Es 
 
 ## Per on començar
 
+- [Quadern de resultats](docs/RESULTATS_PROJECTE.md) amb els experiments en ordre cronològic, les conclusions i la probabilitat d’òptim condicionada a la validesa.
 - [Web interactiva del projecte](docs/index.html): explicació visual en català, resultats explorables i laboratori de QAOA. Obre aquest HTML al navegador per veure-la localment.
 - [Informe final en PDF](docs/informe/informe.pdf): formulació, metodologia, resultats i limitacions.
 - [Conclusions acumulades](docs/CONCLUSIONS.md): interpretació dels experiments.
@@ -84,6 +85,18 @@ La primera ordre escriu JSON, Markdown i PNG a `results/`; la resta desa les gr�
 | XY amb 3, 5, 7 i 9 capes | `results/xy_deeper_summary.md` |
 | XY amb set capes i 1.000 avaluacions per inici | `results/xy_budget_summary.md` |
 | Validació dels circuits Qiskit | `results/qiskit_validation.md` |
+
+## Verificar la referència i generar els grafs
+
+Des de `mini_proj`, amb l’entorn dels experiments originals, executa les ordres següents. La verificació utilitza els angles i els recursos arxivats i es pot executar sense Qiskit.
+
+```powershell
+python -m unittest discover -s tests -v
+python -m experiments.audit_baseline
+python -m experiments.transition_graphs
+```
+
+Les proves comparen la simulació amb la [taula de referència](results/baseline_audit.csv). La segona ordre regenera aquesta taula després de verificar els dos JSON identificats a [baseline.json](configs/baseline.json). Desa les noves optimitzacions en fitxers separats per conservar les empremtes de referència. La tercera ordre genera els [grafs de la primera instància](figures/transition_graphs.png) i les [mètriques de les deu instàncies](results/transition_graphs.csv).
 
 ## Executar experiments nous
 

@@ -1,0 +1,68 @@
+{
+  "n": 4,
+  "fixed_city": 0,
+  "encoding": "city rows, position columns, row-major, most significant bit first",
+  "instances": "random.Random(seed), uniform unit square, Euclidean distances",
+  "penalty_factor": 2,
+  "penalty_scale": "maximum_distance",
+  "layers": [
+    1,
+    2
+  ],
+  "initial_states": {
+    "XY": "row W product",
+    "Row-Swap": "uniform valid routes"
+  },
+  "optimizer": {
+    "method": "COBYLA",
+    "seeds": [
+      11,
+      22,
+      33,
+      44,
+      55,
+      66,
+      77,
+      88,
+      99,
+      110
+    ],
+    "starts": 4,
+    "maxeval": 300,
+    "tol": 1e-06,
+    "optimizer_seed": 11,
+    "angle_bounds": [
+      0,
+      6.283185307179586
+    ],
+    "rhobeg": 0.1,
+    "numpy": "1.26.4",
+    "scipy": "1.13.1"
+  },
+  "compilation": {
+    "qiskit": "2.6.2",
+    "numpy": "2.1.3",
+    "basis_gates": [
+      "u",
+      "cx"
+    ],
+    "optimization_level": 1,
+    "seed_transpiler": 11,
+    "connectivity": "all-to-all, no routing",
+    "measurement_gates": false
+  },
+  "tolerance": {
+    "simulation": 1e-10,
+    "compiled": 1e-08
+  },
+  "sources": {
+    "optimization": {
+      "path": "results/experiments_10_instances.json",
+      "sha256_lf": "97dc878c5f15cac04ed817712dddb701a760f5701b33dc14a82b16859a0a48e4"
+    },
+    "resources": {
+      "path": "results/circuit_resources.json",
+      "sha256_lf": "98b4b2c087fbb949dfd5954bdb2f3acfa1d85ec2810cbe161475bc79e12e73f8"
+    }
+  }
+}

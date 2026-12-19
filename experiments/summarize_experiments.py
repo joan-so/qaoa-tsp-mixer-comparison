@@ -10,6 +10,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
+if __package__:
+    from .conditional_probability import p_opt_given_valid, percentage
+else:
+    from conditional_probability import p_opt_given_valid, percentage
+
+
+def mean_percentage(values):
+    defined = [x for x in values if x is not None]
+    return percentage(mean(defined) if defined else None)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", nargs="+", type=Path)
@@ -31,6 +42,12 @@ def main():
     seeds = sorted(set(r["seed"] for r in rows))
     assert len(rows) == 4 * len(seeds)
     for r in rows:
+        # També acceptem els resultats originals sense la mètrica condicionada.
+        for m in (r["initial"], r["best"]):
+            m["p_opt_given_valid"] = p_opt_given_valid(m["p_opt"], m["p_valid"])
+        for run in r["runs"]:
+            for m in run.get("history", []):
+                m["p_opt_given_valid"] = p_opt_given_valid(m["p_opt"], m["p_valid"])
         assert 0 <= r["best"]["p_opt"] <= r["best"]["p_valid"] + 1e-10
         assert r["best"]["energy"] <= r["initial"]["energy"] + 1e-10
         if r["mixer"] == "Row-Swap":
@@ -50,14 +67,18 @@ def main():
              "Mateixos angles inicials per als dos mixers. El resultat es tria per energia minima, no per probabilitat optima.", "",
              "## Resum entre instancies", "",
              "La desviacio estandard (DE) descriu la variacio entre instancies; no es un interval de confianca.", "",
-             "| Mixer | p | P(valid) mitjana | P(opt) mitjana +/- DE | P(opt) mediana | Gap valid mitja | Avaluacions mitjanes | Convergides |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+             "P(opt\\|valid) = P(opt) / P(valid). Indica quina proporció de les rutes vàlides són òptimes. "
+             "Calculem la mitjana dels quocients per instància. Si P(valid) és zero, el quocient queda indefinit (N/D) i s’exclou de la mitjana.", "",
+             "| Mixer | p | P(valid) mitjana | P(opt) mitjana +/- DE | P(opt\\|valid) mitjana | P(opt) mediana | Gap valid mitja | Avaluacions mitjanes | Convergides |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for p in (1, 2):
         for name in ("XY", "Row-Swap"):
             group = [r for r in rows if r["layers"] == p and r["mixer"] == name]
             probabilities = [r["best"]["p_opt"] for r in group]
+            conditional = mean_percentage(r["best"]["p_opt_given_valid"] for r in group)
+            gap = mean_percentage(r["best"]["valid_relative_gap"] for r in group)
             deviation = stdev(probabilities) if len(group) > 1 else 0
-            lines.append(f"| {name} | {p} | {mean(r['best']['p_valid'] for r in group):.2%} | {mean(probabilities):.2%} +/- {deviation:.2%} | {median(probabilities):.2%} | {mean(r['best']['valid_relative_gap'] for r in group):.2%} | {mean(r['evaluations'] for r in group):.1f} | {sum(r['converged_runs'] for r in group)}/{sum(len(r['runs']) for r in group)} |")
+            lines.append(f"| {name} | {p} | {mean(r['best']['p_valid'] for r in group):.2%} | {mean(probabilities):.2%} +/- {deviation:.2%} | {conditional} | {median(probabilities):.2%} | {gap} | {mean(r['evaluations'] for r in group):.1f} | {sum(r['converged_runs'] for r in group)}/{sum(len(r['runs']) for r in group)} |")
     lookup = {(r["seed"], r["layers"], r["mixer"]): r for r in rows}
     lines += ["", "## Comparacions aparellades", ""]
     for p in (1, 2):
@@ -68,14 +89,14 @@ def main():
         lower_energy = sum(lookup[s,2,name]["best"]["energy"] < lookup[s,1,name]["best"]["energy"] - 1e-10 for s in seeds)
         lines.append(f"- {name}: p=2 millora P(opt) respecte p=1 en {higher}/{len(seeds)} instancies i redueix energia en {lower_energy}/{len(seeds)}. Les optimitzacions son independents.")
     lines += ["", "## Resultats per instancia", "",
-              "| Instancia | Mixer | p | P(valid) | P(opt) | Energia | Gap valid | Avaluacions |",
-              "|---|---|---:|---:|---:|---:|---:|---:|"]
+              "| Instancia | Mixer | p | P(valid) | P(opt) | P(opt\\|valid) | Energia | Gap valid | Avaluacions |",
+              "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for seed in seeds:
         for p in (1, 2):
             for name in ("XY", "Row-Swap"):
                 r = lookup[seed,p,name]
                 m = r["best"]
-                lines.append(f"| {seed} | {name} | {p} | {m['p_valid']:.2%} | {m['p_opt']:.2%} | {m['energy']:.6f} | {m['valid_relative_gap']:.2%} | {r['evaluations']} |")
+                lines.append(f"| {seed} | {name} | {p} | {m['p_valid']:.2%} | {m['p_opt']:.2%} | {percentage(m['p_opt_given_valid'])} | {m['energy']:.6f} | {percentage(m['valid_relative_gap'])} | {r['evaluations']} |")
     lines += ["", "## Interpretacio i limits", "",
               "- P(opt): probabilitat ideal per mesura d'obtenir qualsevol ruta optima, amb els angles seleccionats.",
               "- Gap valid: cost mitja condicionat a una ruta valida / cost optim - 1. Zero es el millor valor.",
